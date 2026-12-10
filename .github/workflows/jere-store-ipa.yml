@@ -1,0 +1,129 @@
+name: JERE STORE - Unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      pose_zip_url:
+        description: "Opcional: enlace público (MediaFire) del ZIP de Pose"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jere-store-ipa-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and package unsigned iOS app
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+
+      - name: Install game logos and wallpaper
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+          fetch_mediafire() {
+            local page_url="$1"
+            local destination="$2"
+            local direct
+            direct=$(curl -fsSL -A "$UA" "$page_url" | grep -o 'https://download[^"]*' | head -n 1)
+            test -n "$direct"
+            curl -fsSL -A "$UA" "$direct" -o "$destination"
+          }
+          fetch_mediafire "https://www.mediafire.com/file/r12q5srja5gtqrv/Logos+de+Freefire+.zip/file" /tmp/logos.zip
+          unzip -o -q /tmp/logos.zip -d /tmp/logos
+          cp "/tmp/logos/Logos de Freefire /freefire_hacker_blue.PNG" "ThreeOneOSFive/Assets.xcassets/FreeFire.imageset/FreeFire.png"
+          cp "/tmp/logos/Logos de Freefire /freefire_max_same_design_as_freefire.PNG" "ThreeOneOSFive/Assets.xcassets/FreeFireMax.imageset/FreeFireMax.png"
+          fetch_mediafire "https://www.mediafire.com/file/0bfmbs4ph9dbpn9/jere_store_wallpaper_phone.png/file" "ThreeOneOSFive/Assets.xcassets/AimSelectionWallpaper.imageset/AimSelectionWallpaper.png"
+          file "ThreeOneOSFive/Assets.xcassets/FreeFire.imageset/FreeFire.png" \
+               "ThreeOneOSFive/Assets.xcassets/FreeFireMax.imageset/FreeFireMax.png" \
+               "ThreeOneOSFive/Assets.xcassets/AimSelectionWallpaper.imageset/AimSelectionWallpaper.png"
+
+      - name: Install new Pose packages (optional)
+        if: ${{ inputs.pose_zip_url != '' }}
+        env:
+          POSE_ZIP_URL: ${{ inputs.pose_zip_url }}
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+          direct=$(curl -fsSL -A "$UA" "$POSE_ZIP_URL" | grep -o 'https://download[^"]*' | head -n 1 || true)
+          if [ -z "$direct" ]; then direct="$POSE_ZIP_URL"; fi
+          curl -fsSL -A "$UA" "$direct" -o /tmp/poses.zip
+          rm -rf /tmp/poses && mkdir -p /tmp/poses
+          unzip -o -q /tmp/poses.zip -d /tmp/poses
+          for pose in 01 02 03 05; do
+            source_file=$(find /tmp/poses -name "Pose${pose}.bin" -not -path "*__MACOSX*" | head -n 1)
+            test -n "$source_file"
+            cp "$source_file" "ThreeOneOSFive/Assets.xcassets/Pose${pose}.dataset/Pose${pose}.bin"
+          done
+
+      - name: Install Rust and iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Build Rust dependency
+        run: |
+          set -euo pipefail
+          cargo build --locked --manifest-path ThreeOneOSFive/airlift-rust-core/Cargo.toml --release --target aarch64-apple-ios
+          LIBRARY=ThreeOneOSFive/airlift-rust-core/target/aarch64-apple-ios/release/libairlift_ffi.a
+          test -s "$LIBRARY"
+          cp "$LIBRARY" ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+
+      - name: Build unsigned iOS app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -target SupportPatch \
+            -sdk iphoneos \
+            -configuration Release \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/products/Release-iphoneos" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            INFOPLIST_KEY_CFBundleDisplayName='JERE STORE' \
+            build | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/products/Release-iphoneos/SupportPatch.app"
+          test -d "$APP_PATH"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName JERE STORE' "$APP_PATH/Info.plist"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/JERE STORE.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/JERE-STORE-unsigned.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/JERE-STORE-unsigned.ipa"
+          unzip -l "$GITHUB_WORKSPACE/JERE-STORE-unsigned.ipa" | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JERE-STORE-unsigned-IPA
+          path: JERE-STORE-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="jere-store-unsigned-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" JERE-STORE-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "JERE STORE - IPA sin firmar ($TAG)" \
+            --notes "IPA iOS sin firmar, generado desde el commit $GITHUB_SHA."
