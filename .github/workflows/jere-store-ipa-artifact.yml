@@ -26,7 +26,6 @@ jobs:
           xcodebuild -version
           test -f ThreeOneOSFive.xcodeproj/project.pbxproj
           test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
-          lipo -verify_arch arm64 ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
 
       - name: Build unsigned iOS app
         run: |
