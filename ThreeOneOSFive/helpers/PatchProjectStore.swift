@@ -190,7 +190,7 @@ final class PatchProjectStore: ObservableObject {
         )
         activationDismissTask?.cancel()
         activationDismissTask = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 3_400_000_000)
+            try? await Task.sleep(nanoseconds: 1_400_000_000)
             guard !Task.isCancelled else { return }
             await MainActor.run { self?.activationNotice = nil }
         }
