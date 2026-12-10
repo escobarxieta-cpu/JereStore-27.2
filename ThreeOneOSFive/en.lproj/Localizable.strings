@@ -282,6 +282,8 @@
 "method.simulator_preview" = "Simulator preview";
 
 "settings.title" = "JERE STORE";
+"settings.configuration" = "Settings";
+"settings.developer" = "Developer";
 "settings.license_section" = "Key status";
 "settings.license_status" = "Key status";
 "settings.license_checking" = "Verifying…";
