@@ -196,6 +196,8 @@
 "cleaner.confirm_action" = "Limpiar ahora";
 
 "settings.title" = "JERE STORE";
+"settings.configuration" = "Configuración";
+"settings.developer" = "Desarrollador";
 "settings.license_section" = "Estado de licencia";
 "settings.license_status" = "Estado de licencia";
 "settings.license_checking" = "Verificando…";
