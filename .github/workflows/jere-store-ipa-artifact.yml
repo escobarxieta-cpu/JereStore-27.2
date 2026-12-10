@@ -29,10 +29,11 @@ jobs:
 
       - name: Build Airlift Rust static library (iOS arm64)
         run: |
-          set -euo pipefail
-          rustup target add aarch64-apple-ios
+          set -o pipefail
+          rustc --version 2>&1 | tee -a "$RUNNER_TEMP/cargo-build.log"
+          rustup target add aarch64-apple-ios 2>&1 | tee -a "$RUNNER_TEMP/cargo-build.log"
           cd ThreeOneOSFive/airlift-rust-core
-          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo build --release --target aarch64-apple-ios
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo build --release --target aarch64-apple-ios 2>&1 | tee -a "$RUNNER_TEMP/cargo-build.log"
           cp target/aarch64-apple-ios/release/libairlift_ffi.a \
              ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
           nm -g ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a | grep -q _al_exploit_read_file
@@ -72,12 +73,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Upload Xcode build log on failure
+      - name: Upload build log on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: JERE-STORE-build-diagnostics
-          path: ${{ runner.temp }}/xcodebuild.log
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/cargo-build.log
           if-no-files-found: ignore
           retention-days: 14
 
