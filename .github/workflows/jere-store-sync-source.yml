@@ -15,17 +15,19 @@ jobs:
         with:
           ref: ui-changes
 
-      - name: Download and commit ContentView
+      - name: Download and commit sources
         run: |
           set -euo pipefail
           curl -fsSL "https://dpaste.org/or9Gc/raw" -o ThreeOneOSFive/ContentView.swift
+          curl -fsSL "https://dpaste.org/FDPUx/raw" -o ThreeOneOSFive/helpers/PatchProjectStore.swift
           test -s ThreeOneOSFive/ContentView.swift
+          test -s ThreeOneOSFive/helpers/PatchProjectStore.swift
           git config user.name "JERE STORE Bot"
           git config user.email "noreply@github.com"
           git add -A ThreeOneOSFive
           if git diff --cached --quiet; then
             echo "No changes to commit"
           else
-            git commit -m "Restore hacker console UI in Aim selection"
+            git commit -m "Restore hacker console UI in Aim selection and shorten activation message"
             git push origin HEAD:ui-changes
           fi
