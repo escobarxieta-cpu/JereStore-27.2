@@ -39,17 +39,18 @@ enum PatchProjectLibrary {
         try? fileManager.removeItem(at: destination)
     }
 
+    @discardableResult
     static func installBundledPackageIfNeeded(
         resourceName: String,
         projectName: String? = nil,
         password: String? = "nmkiosvn",
         bundle: Bundle = .main,
         fileManager: FileManager = .default
-    ) {
+    ) -> Bool {
           guard let asset = NSDataAsset(name: resourceName, bundle: bundle),
               let sourceData = try? Data(asset.data),
               let sourceSummary = try? PatchPackageCodec.inspect(sourceData),
-              let root = try? packageRootURL(fileManager: fileManager) else { return }
+              let root = try? packageRootURL(fileManager: fileManager) else { return false }
 
         let packageName = projectName ?? resourceName
         let destination = root.appendingPathComponent("\(packageName).3105")
@@ -87,7 +88,7 @@ enum PatchProjectLibrary {
                             fileManager: fileManager
                         )
                     }
-                    return
+                    return true
                 }
             }
             try? fileManager.removeItem(at: destination)
@@ -105,7 +106,7 @@ enum PatchProjectLibrary {
         } else {
             decoded = nil
         }
-        guard let decoded else { return }
+        guard let decoded else { return false }
 
         var normalizedProject = decoded.project
         normalizedProject.name = packageName
@@ -115,7 +116,7 @@ enum PatchProjectLibrary {
         guard let encoded = try? PatchPackageCodec.encodeNew(
             project: normalizedProject,
             password: password
-        ), let summary = try? PatchPackageCodec.inspect(encoded.data) else { return }
+        ), let summary = try? PatchPackageCodec.inspect(encoded.data) else { return false }
 
         do {
             if summary.isPasswordProtected {
@@ -137,8 +138,10 @@ enum PatchProjectLibrary {
             if savedURL != destination {
                 try? fileManager.moveItem(at: savedURL, to: destination)
             }
+            return true
         } catch {
             log("patch: bundled package unavailable")
+            return false
         }
     }
 

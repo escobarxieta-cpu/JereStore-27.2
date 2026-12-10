@@ -442,6 +442,12 @@ private struct FreeFireGameEntryView: View {
     }
 }
 
+// MARK: - PatchSection
+private enum PatchSection {
+    case aim
+    case visual
+}
+
 // MARK: - FreeFirePatchView
 private struct FreeFirePatchView: View {
     @Environment(\.appLanguage) private var language
@@ -451,6 +457,10 @@ private struct FreeFirePatchView: View {
     @State private var isLoading = true
     @State private var loadError: String?
     @State private var isGameAvailable: Bool
+    @State private var patchSection: PatchSection = .aim
+    @State private var visualPassword = ""
+    @State private var unlockingVisual: String?
+    @State private var visualUnlockFailed = false
 
     init(game: FreeFireGame) {
         self.game = game
@@ -537,6 +547,258 @@ private struct FreeFirePatchView: View {
         case "Định vị blue", "DinhViBlue": return language.text("freefire.blue_location")
         case "Định Vị": return language.text("freefire.location_main")
         default: return item.project?.name ?? language.text("freefire.location")
+        }
+    }
+
+    private func visualItem(for patch: BundledPatch) -> PatchLibraryItem? {
+        store.items.first { $0.project?.name == patch.projectName }
+    }
+
+    private var visualTint: Color {
+        Color(red: 0.62, green: 0.36, blue: 1.00)
+    }
+
+    private var patchSectionSwitcher: some View {
+        HStack(spacing: 8) {
+            patchSectionButton(.aim, helpKey: "freefire.aim_selection")
+            patchSectionButton(.visual, helpKey: "freefire.visual_selection")
+        }
+        .padding(6)
+        .hackerPanel(cornerRadius: 14, brackets: false)
+        .padding(.horizontal, 2)
+        .padding(.top, 2)
+    }
+
+    private func patchSectionButton(_ section: PatchSection, helpKey: String) -> some View {
+        let isSelected = patchSection == section
+        let tint = section == .visual ? visualTint : AppTheme.glow
+        return Button {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                patchSection = section
+            }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: section == .visual ? "eye.fill" : "scope")
+                    .font(.system(size: 12, weight: .black))
+                Text(language.text(helpKey).uppercased())
+                    .font(.system(size: 10, weight: .black, design: .monospaced))
+                    .tracking(1.1)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(isSelected ? tint : .white.opacity(0.55))
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(isSelected ? tint.opacity(0.16) : Color.black.opacity(0.35))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .stroke((isSelected ? tint : Color.white.opacity(0.18)).opacity(isSelected ? 0.9 : 0.45), lineWidth: 1)
+            )
+            .overlay {
+                if isSelected {
+                    HackerCornerBrackets(color: tint.opacity(0.85), length: 8, lineWidth: 1)
+                        .padding(2)
+                }
+            }
+        }
+        .buttonStyle(BlazePulseButtonStyle())
+        .accessibilityLabel(language.text(helpKey))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var visualSection: some View {
+        let tint = visualTint
+        ForEach(Array(game.visualPatches.enumerated()), id: \.element.resourceName) { index, patch in
+            let item = visualItem(for: patch)
+            let isEnabled = item.map { DevicePatchService.latestReceipt(projectID: $0.id) != nil } ?? false
+            let isLocked = item == nil && patch.requiresPassword
+            let moduleID = String(format: "VIS.%02d", index + 1)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Text(moduleID)
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(1.5)
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                .stroke(tint.opacity(0.5), lineWidth: 0.8)
+                        )
+                    Spacer(minLength: 6)
+                    Circle()
+                        .fill(isEnabled ? AppTheme.terminal : (isLocked ? AppTheme.warning : tint.opacity(0.55)))
+                        .frame(width: 5, height: 5)
+                    Text(language.text(isEnabled ? "freefire.visual_active" : (isLocked ? "freefire.visual_locked" : "freefire.visual_ready")).uppercased())
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(1.2)
+                        .foregroundStyle(isEnabled ? AppTheme.terminal : .white.opacity(0.5))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+
+                HStack(spacing: 12) {
+                    Image(systemName: isLocked ? "lock.fill" : "eye.fill")
+                        .font(.system(size: 19, weight: .bold))
+                        .foregroundStyle(LinearGradient(colors: [tint, AppTheme.glow], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 42, height: 42)
+                        .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .stroke(tint.opacity(0.45), lineWidth: 1)
+                        )
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(patch.projectName.uppercased())
+                            .font(.system(size: 15, weight: .black, design: .monospaced))
+                            .tracking(0.4)
+                            .foregroundStyle(LinearGradient(colors: [.white, tint], startPoint: .leading, endPoint: .trailing))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(isLocked
+                             ? "> " + language.text("freefire.visual_needs_password").uppercased()
+                             : "> " + language.text(isEnabled ? "freefire.restore_visual" : "freefire.activate_visual").uppercased())
+                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                            .tracking(1.1)
+                            .foregroundStyle(tint.opacity(0.9))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                Rectangle()
+                    .fill(tint.opacity(0.22))
+                    .frame(height: 1)
+
+                if isLocked {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 7) {
+                            Image(systemName: "key.fill")
+                            Text(language.text("freefire.visual_password_hint").uppercased())
+                        }
+                        .font(.system(size: 9, weight: .black, design: .monospaced))
+                        .tracking(0.8)
+                        .foregroundStyle(tint.opacity(0.9))
+
+                        SecureField(language.text("freefire.visual_password_placeholder"), text: $visualPassword)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 10)
+                            .background(Color.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(tint.opacity(0.45), lineWidth: 1)
+                            )
+
+                        Button {
+                            unlockVisual(patch)
+                        } label: {
+                            HStack(spacing: 7) {
+                                if unlockingVisual == patch.resourceName {
+                                    ProgressView().controlSize(.mini).tint(.white)
+                                } else {
+                                    Image(systemName: "lock.open.fill")
+                                }
+                                Text(language.text("freefire.visual_unlock").uppercased())
+                                Spacer(minLength: 4)
+                                Text("[ >> ]")
+                                    .foregroundStyle(.white.opacity(0.5))
+                            }
+                            .font(.system(size: 10, weight: .black, design: .monospaced))
+                            .tracking(1.0)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(tint.opacity(0.16))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(tint.opacity(0.6), lineWidth: 1)
+                            )
+                        }
+                        .buttonStyle(BlazePulseButtonStyle())
+                        .disabled(visualPassword.isEmpty || unlockingVisual != nil || store.isBusy)
+
+                        if visualUnlockFailed {
+                            Text("> " + language.text("patch.error.wrong_password").uppercased())
+                                .font(.system(size: 9, weight: .black, design: .monospaced))
+                                .tracking(0.8)
+                                .foregroundStyle(AppTheme.warning)
+                        }
+                    }
+                } else {
+                    Button {
+                        guard let item else { return }
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
+                            store.setEnabled(
+                                !isEnabled,
+                                for: item,
+                                group: .visual,
+                                displayName: patch.projectName
+                            )
+                        }
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: isEnabled ? "arrow.uturn.backward" : "play.fill")
+                            Text(language.text(isEnabled ? "freefire.restore_visual" : "freefire.activate_visual").uppercased())
+                            Spacer(minLength: 4)
+                            Text(isEnabled ? "[ ON ]" : "[ OFF ]")
+                                .foregroundStyle(.white.opacity(0.5))
+                        }
+                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                        .tracking(1.0)
+                        .foregroundStyle(isEnabled ? AppTheme.terminal : .white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(tint.opacity(isEnabled ? 0.22 : 0.10))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(tint.opacity(isEnabled ? 0.85 : 0.45), lineWidth: 1)
+                        )
+                    }
+                    .buttonStyle(BlazePulseButtonStyle())
+                    .disabled(store.isBusy)
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .hackerPanel(cornerRadius: 18, tint: tint, active: isEnabled)
+            .animation(.easeInOut(duration: 0.25), value: isEnabled)
+        }
+    }
+
+    private func unlockVisual(_ patch: BundledPatch) {
+        guard unlockingVisual == nil else { return }
+        visualUnlockFailed = false
+        unlockingVisual = patch.resourceName
+        let password = visualPassword
+        Task {
+            let installed = await store.installLockedVisualPatch(patch, password: password)
+            unlockingVisual = nil
+            if installed {
+                visualPassword = ""
+                if let item = visualItem(for: patch) {
+                    store.setEnabled(true, for: item, group: .visual, displayName: patch.projectName)
+                }
+            } else {
+                visualUnlockFailed = true
+            }
         }
     }
 
@@ -628,9 +890,12 @@ private struct FreeFirePatchView: View {
                 } else {
                     // Nội dung chính
                     if game != .capCut {
+                        patchSectionSwitcher
+
                         HackerSectionHeader(
-                            title: language.text("freefire.aim_selection"),
-                            systemImage: "scope"
+                            title: language.text(patchSection == .visual ? "freefire.visual_selection" : "freefire.aim_selection"),
+                            systemImage: patchSection == .visual ? "eye.fill" : "scope",
+                            tint: patchSection == .visual ? visualTint : AppTheme.glow
                         )
                         .padding(.horizontal, 2)
                         .padding(.top, 2)
@@ -665,7 +930,7 @@ private struct FreeFirePatchView: View {
                             .hackerPanel(cornerRadius: 16)
                             .disabled(store.isBusy)
                         }
-                    } else {
+                    } else if patchSection == .aim {
                         ForEach(Array(game.bundledPatches.enumerated()), id: \.element.resourceName) { index, patch in
                             let item = store.items.first(where: { $0.project?.name == patch.projectName })
                             let isEnabled = item.map { DevicePatchService.latestReceipt(projectID: $0.id) != nil } ?? false
@@ -768,6 +1033,8 @@ private struct FreeFirePatchView: View {
                             .hackerPanel(cornerRadius: 18, tint: color, active: isEnabled)
                             .animation(.easeInOut(duration: 0.25), value: isEnabled)
                         }
+                    } else {
+                        visualSection
                     }
 
                     Button {

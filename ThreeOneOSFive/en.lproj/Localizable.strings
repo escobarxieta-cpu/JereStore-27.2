@@ -41,6 +41,16 @@
 "freefire.bypass" = "Restore Aim";
 "freefire.deactivate_patch" = "Deactivate";
 "freefire.aim_selection" = "Aim Selection";
+"freefire.visual_selection" = "Visual Selection";
+"freefire.activate_visual" = "Activate Visual";
+"freefire.restore_visual" = "Restore Visual";
+"freefire.visual_active" = "Active";
+"freefire.visual_ready" = "Ready";
+"freefire.visual_locked" = "Locked";
+"freefire.visual_needs_password" = "Password required";
+"freefire.visual_password_hint" = "Pose password";
+"freefire.visual_password_placeholder" = "Password";
+"freefire.visual_unlock" = "Unlock";
 "freefire.location" = "Location";
 "freefire.mod_skin" = "Mod Skin";
 "freefire.aim_neck" = "Aim Neck";

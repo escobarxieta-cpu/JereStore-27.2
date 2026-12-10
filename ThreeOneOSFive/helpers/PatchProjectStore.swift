@@ -30,6 +30,7 @@ struct ActivationNotice: Identifiable, Equatable {
 
 enum PatchToggleGroup {
     case aim
+    case visual
     case location
     case skin
     case capCut
@@ -39,6 +40,7 @@ struct BundledPatch {
     let resourceName: String
     let projectName: String
     let password: String?
+    var requiresPassword: Bool = false
 }
 
 enum FreeFireGame: Hashable {
@@ -60,7 +62,22 @@ enum FreeFireGame: Hashable {
                 BundledPatch(resourceName: "Pose05", projectName: "Aim Cuello 95 Free Fire", password: nil),
                 BundledPatch(resourceName: "Pose06", projectName: "Aim Pecho 95 Free Fire", password: nil),
                 BundledPatch(resourceName: "Pose07", projectName: "Aim Cabeza 95 Free Fire", password: nil),
-                BundledPatch(resourceName: "Pose08", projectName: "Aim Drag 95 Free Fire", password: nil)
+                BundledPatch(resourceName: "Pose10", projectName: "Aim Drag 95 Free Fire", password: nil)
+            ]
+        case .capCut:
+            return []
+        }
+    }
+
+    var visualPatches: [BundledPatch] {
+        switch self {
+        case .max:
+            return [
+                BundledPatch(resourceName: "Pose09", projectName: "HOLOGRAMA FF MAX", password: nil)
+            ]
+        case .regular:
+            return [
+                BundledPatch(resourceName: "Pose08", projectName: "Pose08", password: nil, requiresPassword: true)
             ]
         case .capCut:
             return []
@@ -137,7 +154,34 @@ final class PatchProjectStore: ObservableObject {
                 )
             }
         }
+        for patch in game.visualPatches where !patch.requiresPassword {
+            PatchProjectLibrary.installBundledPackageIfNeeded(
+                resourceName: patch.resourceName,
+                projectName: patch.projectName,
+                password: patch.password
+            )
+        }
         reload()
+    }
+
+    func installLockedVisualPatch(
+        _ patch: BundledPatch,
+        password: String
+    ) async -> Bool {
+        guard !isBusy else { return false }
+        isBusy = true
+        let resourceName = patch.resourceName
+        let projectName = patch.projectName
+        let installed = await Task.detached(priority: .userInitiated) {
+            PatchProjectLibrary.installBundledPackageIfNeeded(
+                resourceName: resourceName,
+                projectName: projectName,
+                password: password
+            )
+        }.value
+        isBusy = false
+        reload()
+        return installed
     }
 
     func reload() {
@@ -443,6 +487,8 @@ final class PatchProjectStore: ObservableObject {
                "Aim Neck Free Fire", "Aim Body Free Fire", "Aim Drag Free Fire",
                "Aim Head Free Fire", "Aim Magic Free Fire", "Unlock FPS 144":
             return .aim
+        case "HOLOGRAMA FF MAX", "Pose08":
+            return .visual
         case "Súng Trắng", "Chạm Đỏ", "Chams + Holo tím", "Chams Không màu",
              "ChamsKhongMau", "Định vị blue", "DinhViBlue":
             return .location
