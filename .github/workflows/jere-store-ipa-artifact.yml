@@ -27,6 +27,16 @@ jobs:
           test -f ThreeOneOSFive.xcodeproj/project.pbxproj
           test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
 
+      - name: Decode CapCutPro logo
+        run: |
+          set -euo pipefail
+          cd ThreeOneOSFive/Assets.xcassets/CapCutPro.imageset
+          if ! file CapCutPro.png | grep -qi "PNG image"; then
+            tr -d '\n' < CapCutPro.png | base64 -d > CapCutPro_real.png
+            mv CapCutPro_real.png CapCutPro.png
+          fi
+          file CapCutPro.png
+
       - name: Build Airlift Rust static library (iOS arm64)
         run: |
           set -euo pipefail
