@@ -27,6 +27,15 @@ jobs:
           test -f ThreeOneOSFive.xcodeproj/project.pbxproj
           test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
 
+      - name: Build Airlift Rust static library (iOS arm64)
+        run: |
+          set -euo pipefail
+          cd ThreeOneOSFive/airlift-rust-core
+          rustup target add aarch64-apple-ios 2>&1 | tee "$RUNNER_TEMP/rustup.log"
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo build --release --target aarch64-apple-ios 2>&1 | tee "$RUNNER_TEMP/cargo-build.log"
+          cp target/aarch64-apple-ios/release/libairlift_ffi.a ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+          (cd ../AirliftFFI.xcframework/ios-arm64 && nm -gU libairlift_ffi.a | grep -E 'al_exploit_read_file|al_exploit_run' || true) | tee "$RUNNER_TEMP/ffi-symbols.txt"
+
       - name: Build unsigned iOS app
         run: |
           set -o pipefail
@@ -67,7 +76,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: JERE-STORE-build-diagnostics
-          path: ${{ runner.temp }}/xcodebuild.log
+          path: |
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/cargo-build.log
+            ${{ runner.temp }}/ffi-symbols.txt
           if-no-files-found: ignore
           retention-days: 14
 
