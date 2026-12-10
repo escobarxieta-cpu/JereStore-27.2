@@ -187,4 +187,6 @@
 "patch.restored_message" = "Restauração concluída. Os arquivos originais foram restaurados.";
 
 "settings.title" = "JERE STORE";
+"settings.configuration" = "Configurações";
+"settings.developer" = "Desenvolvedor";
 "dashboard.system_status" = "STATUS DO SISTEMA";
