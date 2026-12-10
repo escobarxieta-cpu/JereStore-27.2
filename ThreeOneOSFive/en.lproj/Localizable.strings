@@ -41,9 +41,9 @@
 "freefire.bypass" = "Restore Aim";
 "freefire.deactivate_patch" = "Deactivate";
 "freefire.aim_selection" = "Aim Selection";
-"freefire.visual_selection" = "Visual Selection";
-"freefire.activate_visual" = "Activate Visual";
-"freefire.restore_visual" = "Restore Visual";
+"freefire.visual_selection" = "Holo Selection";
+"freefire.activate_visual" = "Activate Holo";
+"freefire.restore_visual" = "Restore Holo";
 "freefire.visual_active" = "Active";
 "freefire.visual_ready" = "Ready";
 "freefire.visual_locked" = "Locked";

@@ -527,8 +527,8 @@ private struct FreeFirePatchView: View {
         switch patch.resourceName {
         case "Pose01", "Pose05": return Color(red: 0.20, green: 0.74, blue: 1.00)
         case "Pose02", "Pose06": return Color(red: 0.12, green: 0.88, blue: 1.00)
-        case "Pose03", "Pose07": return Color(red: 0.12, green: 0.48, blue: 1.00)
-        case "Pose04", "Pose08": return Color(red: 0.30, green: 0.36, blue: 1.00)
+        case "Pose03", "Pose07": return Color(red: 0.20, green: 0.74, blue: 1.00)
+        case "Pose04", "Pose08": return Color(red: 0.20, green: 0.74, blue: 1.00)
         default: return AppTheme.glow
         }
     }
@@ -555,7 +555,7 @@ private struct FreeFirePatchView: View {
     }
 
     private var visualTint: Color {
-        Color(red: 0.62, green: 0.36, blue: 1.00)
+        Color(red: 0.20, green: 0.74, blue: 1.00)
     }
 
     private var patchSectionSwitcher: some View {
@@ -654,7 +654,7 @@ private struct FreeFirePatchView: View {
                                 .stroke(tint.opacity(0.45), lineWidth: 1)
                         )
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(patch.projectName.uppercased())
+                        Text((patch.displayName ?? patch.projectName).uppercased())
                             .font(.system(size: 15, weight: .black, design: .monospaced))
                             .tracking(0.4)
                             .foregroundStyle(LinearGradient(colors: [.white, tint], startPoint: .leading, endPoint: .trailing))
@@ -746,7 +746,7 @@ private struct FreeFirePatchView: View {
                                 !isEnabled,
                                 for: item,
                                 group: .visual,
-                                displayName: patch.projectName
+                                displayName: patch.displayName ?? patch.projectName
                             )
                         }
                     } label: {
@@ -794,7 +794,7 @@ private struct FreeFirePatchView: View {
             if installed {
                 visualPassword = ""
                 if let item = visualItem(for: patch) {
-                    store.setEnabled(true, for: item, group: .visual, displayName: patch.projectName)
+                    store.setEnabled(true, for: item, group: .visual, displayName: patch.displayName ?? patch.projectName)
                 }
             } else {
                 visualUnlockFailed = true

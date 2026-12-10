@@ -41,6 +41,7 @@ struct BundledPatch {
     let projectName: String
     let password: String?
     var requiresPassword: Bool = false
+    var displayName: String? = nil
 }
 
 enum FreeFireGame: Hashable {
@@ -73,11 +74,17 @@ enum FreeFireGame: Hashable {
         switch self {
         case .max:
             return [
-                BundledPatch(resourceName: "Pose09", projectName: "HOLOGRAMA FF MAX", password: nil)
+                BundledPatch(resourceName: "Pose09", projectName: "HOLOGRAMA FF MAX", password: nil, displayName: "HOLOGRAMA")
             ]
         case .regular:
             return [
-                BundledPatch(resourceName: "Pose08", projectName: "Pose08", password: nil, requiresPassword: true)
+                BundledPatch(
+                    resourceName: "Pose08",
+                    projectName: "Pose08",
+                    password: "+1 (849) 373-2528",
+                    requiresPassword: true,
+                    displayName: "HOLO ARMAS"
+                )
             ]
         case .capCut:
             return []
@@ -154,7 +161,7 @@ final class PatchProjectStore: ObservableObject {
                 )
             }
         }
-        for patch in game.visualPatches where !patch.requiresPassword {
+        for patch in game.visualPatches where !patch.requiresPassword || patch.password != nil {
             PatchProjectLibrary.installBundledPackageIfNeeded(
                 resourceName: patch.resourceName,
                 projectName: patch.projectName,
