@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFoundation
 
 enum AppTheme {
     static let accent = Color(
@@ -486,5 +487,50 @@ struct AppLogo: View {
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
         .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Efectos de sonido (Aim)
+
+enum AimSoundEffect {
+    case activated
+    case deactivated
+
+    var resourceName: String {
+        switch self {
+        case .activated: return "aim_activado"
+        case .deactivated: return "aim_desactivado"
+        }
+    }
+}
+
+final class AimSoundPlayer {
+    static let shared = AimSoundPlayer()
+
+    private var players: [String: AVAudioPlayer] = [:]
+
+    private init() {}
+
+    func play(_ effect: AimSoundEffect) {
+        prepareSession()
+        guard let player = player(for: effect) else { return }
+        player.currentTime = 0
+        player.play()
+    }
+
+    private func player(for effect: AimSoundEffect) -> AVAudioPlayer? {
+        let name = effect.resourceName
+        if let cached = players[name] { return cached }
+        guard let url = Bundle.main.url(forResource: name, withExtension: "wav"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        player.prepareToPlay()
+        players[name] = player
+        return player
+    }
+
+    private func prepareSession() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        try? session.setActive(true)
     }
 }
