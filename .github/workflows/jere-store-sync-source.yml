@@ -1,0 +1,48 @@
+name: JERE STORE - Sync UI source
+
+on:
+  workflow_dispatch:
+    inputs:
+      content_url:
+        required: true
+      design_url:
+        required: true
+      pbxproj_url:
+        required: true
+      sound_on_url:
+        required: true
+      sound_off_url:
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ui-changes
+        uses: actions/checkout@v4
+        with:
+          ref: ui-changes
+
+      - name: Download and commit files
+        run: |
+          set -euo pipefail
+          curl -fsSL "${{ inputs.content_url }}" -o ThreeOneOSFive/ContentView.swift
+          curl -fsSL "${{ inputs.design_url }}" -o ThreeOneOSFive/views/DesignSystem.swift
+          curl -fsSL "${{ inputs.pbxproj_url }}" -o ThreeOneOSFive.xcodeproj/project.pbxproj
+          mkdir -p ThreeOneOSFive/Sounds
+          curl -fsSL "${{ inputs.sound_on_url }}" | base64 -d > ThreeOneOSFive/Sounds/aim_activado.wav
+          curl -fsSL "${{ inputs.sound_off_url }}" | base64 -d > ThreeOneOSFive/Sounds/aim_desactivado.wav
+          test -s ThreeOneOSFive/Sounds/aim_activado.wav
+          test -s ThreeOneOSFive/Sounds/aim_desactivado.wav
+          git config user.name "JERE STORE Bot"
+          git config user.email "noreply@github.com"
+          git add -A ThreeOneOSFive ThreeOneOSFive.xcodeproj
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "Add Aim voice feedback and hacker launch button"
+            git push origin HEAD:ui-changes
+          fi
