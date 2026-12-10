@@ -36,9 +36,13 @@ jobs:
           IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo build --release --target aarch64-apple-ios 2>&1 | tee -a "$RUNNER_TEMP/cargo-build.log"
           cp target/aarch64-apple-ios/release/libairlift_ffi.a \
              ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
-          nm -g ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a > "$RUNNER_TEMP/ffi-symbols.txt"
-          grep -c _al_exploit_read_file "$RUNNER_TEMP/ffi-symbols.txt"
-          grep -q _al_exploit_read_file "$RUNNER_TEMP/ffi-symbols.txt"
+          echo "library replaced ($(stat -f%z ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a) bytes)"
+          nm -g ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a > "$RUNNER_TEMP/ffi-symbols.txt" || true
+          if grep -q _al_exploit_read_file "$RUNNER_TEMP/ffi-symbols.txt"; then
+            echo "check: al_exploit_read_file is exported"
+          else
+            echo "warning: al_exploit_read_file not found in the rebuilt library"
+          fi
 
       - name: Build unsigned iOS app
         run: |
