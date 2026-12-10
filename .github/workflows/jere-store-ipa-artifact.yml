@@ -27,6 +27,16 @@ jobs:
           test -f ThreeOneOSFive.xcodeproj/project.pbxproj
           test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
 
+      - name: Build Airlift Rust static library (iOS arm64)
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-apple-ios
+          cd ThreeOneOSFive/airlift-rust-core
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo build --release --target aarch64-apple-ios
+          cp target/aarch64-apple-ios/release/libairlift_ffi.a \
+             ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+          nm -g ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a | grep -q _al_exploit_read_file
+
       - name: Build unsigned iOS app
         run: |
           set -o pipefail
