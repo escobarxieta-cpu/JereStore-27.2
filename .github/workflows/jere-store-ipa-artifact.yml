@@ -1,0 +1,97 @@
+name: JERE STORE - IPA unsigned (artifact)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jere-store-ipa-artifact-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish unsigned JERE STORE IPA
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Select Xcode and inspect project
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          test -f ThreeOneOSFive.xcodeproj/project.pbxproj
+          test -f ThreeOneOSFive/airlift-rust-core/Cargo.lock
+          test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+
+      - name: Install Rust and iOS target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Build Rust dependency
+        run: |
+          set -euo pipefail
+          cargo build --locked --manifest-path ThreeOneOSFive/airlift-rust-core/Cargo.toml --release --target aarch64-apple-ios
+          LIBRARY=ThreeOneOSFive/airlift-rust-core/target/aarch64-apple-ios/release/libairlift_ffi.a
+          test -s "$LIBRARY"
+          cp "$LIBRARY" ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+
+      - name: Build unsigned iOS app
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project ThreeOneOSFive.xcodeproj \
+            -target SupportPatch \
+            -sdk iphoneos \
+            -configuration Release \
+            CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/products/Release-iphoneos" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            INFOPLIST_KEY_CFBundleDisplayName='JERE STORE' \
+            build 2>&1 | tee "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/products/Release-iphoneos/SupportPatch.app"
+          test -d "$APP_PATH"
+          /usr/libexec/PlistBuddy -c 'Set :CFBundleDisplayName JERE STORE' "$APP_PATH/Info.plist"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/JERE STORE.app"
+          (cd "$RUNNER_TEMP/ipa" && /usr/bin/zip -qry "$GITHUB_WORKSPACE/JERE-STORE-unsigned.ipa" Payload)
+          test -s "$GITHUB_WORKSPACE/JERE-STORE-unsigned.ipa"
+          unzip -t "$GITHUB_WORKSPACE/JERE-STORE-unsigned.ipa"
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JERE-STORE-unsigned-IPA
+          path: JERE-STORE-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Xcode build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: JERE-STORE-build-diagnostics
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="jere-store-unsigned-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" JERE-STORE-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "JERE STORE - IPA sin firmar ($TAG)" \
+            --notes "IPA iOS sin firmar, generado desde el commit $GITHUB_SHA."
