@@ -1,0 +1,47 @@
+name: JERE STORE - Sync Holo UI
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout ui-changes
+        uses: actions/checkout@v4
+        with:
+          ref: ui-changes
+
+      - name: Download sources
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://tmpfiles.org/dl/1796910929.6a863408b963ad2e/wOAkIGEhjKGf/contentview.swift" -o ThreeOneOSFive/ContentView.swift
+          curl -fsSL "https://tmpfiles.org/dl/1796910929.25c60b44d37243f2/wiAwILEtjtBh/patchprojectstore.swift" -o ThreeOneOSFive/helpers/PatchProjectStore.swift
+          curl -fsSL "https://dpaste.org/eXJRX/raw" -o ThreeOneOSFive/es.lproj/Localizable.strings
+          curl -fsSL "https://dpaste.org/8GdBQ/raw" -o ThreeOneOSFive/en.lproj/Localizable.strings
+          echo "ef800c58ac04d85500729150acfd51799d3e39786e8c52c33c79b3d0037aca48  ThreeOneOSFive/ContentView.swift" | sha256sum -c -
+          echo "258eaab49f545d0e75b38c03f4facdc71872a5de1e59b749f24ea24a1395805f  ThreeOneOSFive/helpers/PatchProjectStore.swift" | sha256sum -c -
+          echo "9be3d13607d058ee212d965259639a124729f2db4454357d5dc0669c693b663a  ThreeOneOSFive/es.lproj/Localizable.strings" | sha256sum -c -
+          echo "491694d2901713e91876d2e5bed062f504e5f958106222a6d8b1c0ba7912f5b1  ThreeOneOSFive/en.lproj/Localizable.strings" | sha256sum -c -
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "JERE STORE Bot"
+          git config user.email "noreply@github.com"
+          git add ThreeOneOSFive/ContentView.swift ThreeOneOSFive/helpers/PatchProjectStore.swift ThreeOneOSFive/es.lproj/Localizable.strings ThreeOneOSFive/en.lproj/Localizable.strings
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+          git commit -m "Rename visual section to Holo and use blue tint"
+          git push origin HEAD:ui-changes
+
+      - name: Trigger IPA build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run jere-store-ipa-artifact.yml --ref ui-changes
