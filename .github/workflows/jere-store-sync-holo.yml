@@ -1,6 +1,10 @@
 name: JERE STORE - Sync Holo UI
 
 on:
+  push:
+    branches: [ui-changes]
+    paths:
+      - .github/workflows/jere-store-sync-holo.yml
   workflow_dispatch:
 
 permissions:
