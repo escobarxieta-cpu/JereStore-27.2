@@ -263,6 +263,8 @@
 "method.simulator_preview" = "bản xem trước Simulator";
 
 "settings.title" = "JERE STORE";
+"settings.configuration" = "Cài đặt";
+"settings.developer" = "Nhà phát triển";
 "settings.pairing_section" = "Pairing & tunnel";
 "settings.tunnel" = "Kết nối tunnel";
 "settings.tunnel_checking" = "Đang kiểm tra…";
