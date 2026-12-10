@@ -54,9 +54,7 @@ jobs:
           import sys
           p=sys.argv[1]
           s=open(p).read()
-          s=s.replace('wrappedContentKey: wrappedKey,', 'wrappedContentKey: wrappedContentKey,')
-          s=s.replace('publicContentKey: publicKey,', 'publicContentKey: publicContentKey,')
-          s=s.replace('KeyFingerprint: fingerprint(contentKey),', 'keyFingerprint: fingerprint(contentKey),')
+          s=s.replace('wrappedContentKey: wrappedKey,\n            publicContentKey: publicKey,\n            KeyFingerprint: fingerprint(contentKey),', 'wrappedContentKey: wrappedContentKey,\n            publicContentKey: publicContentKey,\n            keyFingerprint: fingerprint(contentKey),')
           s=s.replace('let payloadData:* Data', 'let payloadData: Data')
           s=s.replace('catch let error {', 'catch {')
           s=s.replace('private static func serialize(_ envelope: Envelope) hash throws -> Data {', 'private static func serialize(_ envelope: Envelope) throws -> Data {')
