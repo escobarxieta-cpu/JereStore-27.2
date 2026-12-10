@@ -25,21 +25,8 @@ jobs:
           xcode-select -p
           xcodebuild -version
           test -f ThreeOneOSFive.xcodeproj/project.pbxproj
-          test -f ThreeOneOSFive/airlift-rust-core/Cargo.lock
           test -s ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
-
-      - name: Install Rust and iOS target
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
-
-      - name: Build Rust dependency
-        run: |
-          set -euo pipefail
-          cargo build --locked --manifest-path ThreeOneOSFive/airlift-rust-core/Cargo.toml --release --target aarch64-apple-ios
-          LIBRARY=ThreeOneOSFive/airlift-rust-core/target/aarch64-apple-ios/release/libairlift_ffi.a
-          test -s "$LIBRARY"
-          cp "$LIBRARY" ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
+          lipo -verify_arch arm64 ThreeOneOSFive/AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
 
       - name: Build unsigned iOS app
         run: |
