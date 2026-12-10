@@ -46,6 +46,23 @@ jobs:
           cp target/aarch64-apple-ios/release/libairlift_ffi.a ../AirliftFFI.xcframework/ios-arm64/libairlift_ffi.a
           (cd ../AirliftFFI.xcframework/ios-arm64 && nm -gU libairlift_ffi.a | grep -E 'al_exploit_read_file|al_exploit_run' || true) | tee "$RUNNER_TEMP/ffi-symbols.txt"
 
+      - name: Fix PatchPackageCodec typos
+        run: |
+          set -euo pipefail
+          F=ThreeOneOSFive/helpers/PatchPackageCodec.swift
+          python3 - "$F" <<'PYEOF'
+          import sys
+          p=sys.argv[1]
+          s=open(p).read()
+          s=s.replace('wrappedContentKey: wrappedKey,', 'wrappedContentKey: wrappedContentKey,')
+          s=s.replace('publicContentKey: publicKey,', 'publicContentKey: publicContentKey,')
+          s=s.replace('KeyFingerprint: fingerprint(contentKey),', 'keyFingerprint: fingerprint(contentKey),')
+          s=s.replace('let payloadData:* Data', 'let payloadData: Data')
+          s=s.replace('catch let error {', 'catch {')
+          s=s.replace('private static func serialize(_ envelope: Envelope) hash throws -> Data {', 'private static func serialize(_ envelope: Envelope) throws -> Data {')
+          open(p,'w').write(s)
+          PYEOF
+
       - name: Build unsigned iOS app
         run: |
           set -o pipefail
