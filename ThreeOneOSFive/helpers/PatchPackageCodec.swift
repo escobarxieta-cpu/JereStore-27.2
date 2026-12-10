@@ -325,7 +325,7 @@ enum PatchPackageCodec {
         for rule in project.rules {
             let bundleID = try PatchPathValidator.canonicalBundleIdentifier(rule.bundleID)
             let relativePath = try PatchPathValidator.canonicalRelativePath(rule.relativePath)
-            guard bundleID == rule.bundleID,
+            guard bundleID == suppliedBundleID,
                   relativePath == rule.relativePath,
                   ruleIDs.insert(rule.id).inserted,
                   !rule.replacementFilename.isEmpty,
@@ -360,7 +360,7 @@ enum PatchPackageCodec {
         } catch {
             throw PatchPackageError.invalidPasswordOrCorruptedPackage
         }
-        guard (minimumSchemaVersion...latestSchemaVersion).contains(envelope.schemaVersion) else {
+        guard envelope.schemaVersion >= minimumSchemaVersion else {
             throw PatchPackageError.unsupportedVersion
         }
         guard envelope.keyFingerprint.count == 32,
@@ -370,9 +370,7 @@ enum PatchPackageCodec {
         }
         if envelope.isPasswordProtected {
             guard envelope.publicContentKey == nil,
-                  (minimumSchemaVersion...latestSchemaVersion).contains(
-                    envelope.keyAADVersion ?? envelope.schemaVersion
-                  ),
+                  (envelope.keyAADVersion ?? envelope.schemaVersion) >= minimumSchemaVersion,
                   envelope.kdfSalt?.count == 16,
                   let iterations = envelope.kdfIterations,
                   iterations >= PatchPackageLimits.minimumKDFIterations,
@@ -455,12 +453,12 @@ enum PatchPackageCodec {
     private static func randomData(count: Int) throws -> Data {
         var data = Data(count: count)
         let status = data.withUnsafeMutableBytes { buffer in
-            SecRandomCopyBytes(kSecRandomDefault, count, buffer.baseAddress!)
+            SecRandomCopyBytes(kSecRandomDefault, buffer.baseAddress!, count)
         }
         guard status == errSecSuccess else {
             throw PatchPackageError.invalidProject
         }
-        return data
+        return output
     }
 
     private static func fingerprint(_ key: Data) -> Data {
