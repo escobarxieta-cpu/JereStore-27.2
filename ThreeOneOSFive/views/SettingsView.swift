@@ -153,6 +153,18 @@ struct SettingsView: View {
                                 .font(.system(size: 13, weight: .semibold, design: .monospaced))
                         }
                     }
+
+                    DisclosureGroup(isExpanded: $showBlazedX) {
+                        Button {
+                            openWhatsApp()
+                        } label: {
+                            Label("BLAZED X", systemImage: "message.fill")
+                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        }
+                    } label: {
+                        Label(language.text("settings.developer"), systemImage: "person.crop.circle")
+                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    }
                 }
                 .listRowBackground(settingsOptionBackground)
 
@@ -294,29 +306,6 @@ struct SettingsView: View {
                 }
                 .listRowBackground(settingsOptionBackground)
                 }
-                Section {
-                    Button {
-                        showBlazedX.toggle()
-                    } label: {
-                        Label("BLAZED X", systemImage: "person.crop.circle")
-                            .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                    }
-
-                    if showBlazedX {
-                        Button {
-                            openWhatsApp()
-                        } label: {
-                            Label("BLAZED X", systemImage: "message.fill")
-                                .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                        }
-                    }
-                } header: {
-                    Text(language.text("settings.developer"))
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
-                        .foregroundStyle(AppTheme.glow)
-                }
-                .listRowBackground(settingsOptionBackground)
-
                 .scrollContentBackground(.hidden)
                 .background(Color.clear)
                 .listRowSeparatorTint(AppTheme.glow.opacity(0.28))
