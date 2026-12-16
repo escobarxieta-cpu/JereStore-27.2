@@ -1,0 +1,52 @@
+name: Dump build logs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dump errors
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          curl -sS -D /tmp/headers.txt -o /dev/null -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/jobs/153657039534/logs"
+          location=$(grep -i '^location:' /tmp/headers.txt | tr -d '\r' | sed 's/^[Ll]ocation: //' | head -n 1)
+          if [ -n "$location" ]; then
+            curl -sSL "$location" -o /tmp/log.txt
+          else
+            curl -sSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/jobs/153657039534/logs" -o /tmp/log.txt
+          fi
+          wc -c /tmp/log.txt
+          {
+            echo '=== ERRORS ==='
+            grep -a -o -E '.{0,180}(error:|fatal error|BUILD FAILED|The following build commands failed).{0,220}' /tmp/log.txt | head -n 30 || true
+            echo '=== TAIL ==='
+            tail -c 5000 /tmp/log.txt
+          } > /tmp/errors.txt
+          python3 - <<'PY'
+          import base64, json, os, urllib.request
+          data = open('/tmp/errors.txt', 'rb').read()
+          body = json.dumps({
+              'message': 'Add build log summary',
+              'content': base64.b64encode(data).decode(),
+              'branch': 'main',
+          }).encode()
+          req = urllib.request.Request(
+              f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/logs-summary.txt",
+              data=body,
+              headers={
+                  'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
+                  'Accept': 'application/vnd.github+json',
+                  'Content-Type': 'application/json',
+              },
+              method='PUT',
+          )
+          print(urllib.request.urlopen(req).status)
+          PY
