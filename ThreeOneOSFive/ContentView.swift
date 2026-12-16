@@ -282,7 +282,7 @@ private extension FreeFireGame {
         switch self {
         case .max: return "FreeFireMax"
         case .regular: return "FreeFire"
-        case .capCut: return ""
+        case .capCut: return "CapCutPro"
         }
     }
 
@@ -481,10 +481,10 @@ private struct FreeFirePatchView: View {
 
     private func aimColor(for patch: BundledPatch) -> Color {
         switch patch.resourceName {
-        case "Pose01", "Pose05": return Color(red: 0.20, green: 0.74, blue: 1.00)
-        case "Pose02", "Pose06": return Color(red: 0.12, green: 0.88, blue: 1.00)
-        case "Pose03", "Pose07": return Color(red: 0.12, green: 0.48, blue: 1.00)
-        case "Pose04", "Pose08": return Color(red: 0.30, green: 0.36, blue: 1.00)
+        case "Pose01", "Pose05": return Color(red: 0.14, green: 0.72, blue: 1.00)
+        case "Pose02", "Pose06": return Color(red: 0.08, green: 0.58, blue: 1.00)
+        case "Pose03", "Pose07": return Color(red: 0.10, green: 0.46, blue: 1.00)
+        case "Pose04", "Pose08": return Color(red: 0.20, green: 0.55, blue: 1.00)
         default: return AppTheme.glow
         }
     }
@@ -615,9 +615,7 @@ private struct FreeFirePatchView: View {
                                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                                         .stroke(color.opacity(isEnabled ? 0.95 : 0.55), lineWidth: 1)
                                     VStack(spacing: 2) {
-                                        Image(systemName: isEnabled ? "scope" : "plus.viewfinder")
-                                            .font(.system(size: 17, weight: .black))
-                                            .foregroundStyle(color)
+                                        PrecisionTargetIcon(color: color, size: 20)
                                         Text(indexCode)
                                             .font(.system(size: 8, weight: .black, design: .monospaced))
                                             .foregroundStyle(color.opacity(0.85))
@@ -637,7 +635,7 @@ private struct FreeFirePatchView: View {
                                         .minimumScaleFactor(0.7)
                                     HStack(spacing: 5) {
                                         Circle()
-                                            .fill(item == nil ? AppTheme.warning : (isEnabled ? AppTheme.terminal : Color.white.opacity(0.35)))
+                                            .fill(item == nil ? AppTheme.warning : color.opacity(isEnabled ? 1.0 : 0.55))
                                             .frame(width: 5, height: 5)
                                         Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.bypass" : "freefire.inject")).uppercased())
                                             .font(.system(size: 9, weight: .bold, design: .monospaced))
@@ -669,7 +667,7 @@ private struct FreeFirePatchView: View {
                                     .padding(.vertical, 10)
                                     .background(
                                         LinearGradient(
-                                            colors: [color.opacity(isEnabled ? 0.55 : 0.28), AppTheme.glow.opacity(0.18)],
+                                            colors: [color.opacity(isEnabled ? 0.62 : 0.34), Color(red: 0.05, green: 0.36, blue: 0.92).opacity(0.30)],
                                             startPoint: .top,
                                             endPoint: .bottom
                                         ),
@@ -732,6 +730,7 @@ private struct FreeFirePatchView: View {
             }
             .padding(16)
         }
+        .background(BlazedInterfaceBackground())
         .overlay {
             ZStack {
                 if store.isBusy || store.activationNotice != nil {
@@ -771,6 +770,14 @@ private struct FreeFirePatchView: View {
         .toolbarBackground(.hidden, for: .tabBar)
         .onAppear {
             isGameAvailable = game.canOpen()
+        }
+        .onChange(of: store.activationNotice) { notice in
+            guard let notice else { return }
+            if notice.isRestore {
+                ActivationSoundPlayer.shared.playDeactivation()
+            } else {
+                ActivationSoundPlayer.shared.playActivation()
+            }
         }
         .task {
             await loadPatchLibrary()

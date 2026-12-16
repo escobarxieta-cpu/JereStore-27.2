@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UIKit
 
@@ -128,6 +129,67 @@ struct BlazedInterfaceBackground: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 10)
         .allowsHitTesting(false)
+    }
+}
+
+// MARK: - Icono de tiro al blanco de precision
+
+struct PrecisionTargetIcon: View {
+    var color: Color = AppTheme.glow
+    var size: CGFloat = 18
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(color, lineWidth: max(1.2, size * 0.10))
+            Circle()
+                .stroke(color.opacity(0.9), lineWidth: max(1.0, size * 0.08))
+                .frame(width: size * 0.58, height: size * 0.58)
+            Circle()
+                .fill(color)
+                .frame(width: size * 0.20, height: size * 0.20)
+            ForEach(0..<4, id: \.self) { index in
+                Capsule()
+                    .fill(color)
+                    .frame(width: max(1.4, size * 0.11), height: size * 0.24)
+                    .offset(y: -size * 0.38)
+                    .rotationEffect(.degrees(Double(index) * 90))
+            }
+        }
+        .frame(width: size, height: size)
+        .shadow(color: color.opacity(0.55), radius: 3)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Sonidos de activacion
+
+final class ActivationSoundPlayer {
+    static let shared = ActivationSoundPlayer()
+    private var player: AVAudioPlayer?
+
+    private init() {}
+
+    func playActivation() {
+        play(assetName: "ActivationSound")
+    }
+
+    func playDeactivation() {
+        play(assetName: "DeactivationSound")
+    }
+
+    private func play(assetName: String) {
+        guard let asset = NSDataAsset(name: assetName) else { return }
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            try session.setActive(true)
+            player = try AVAudioPlayer(data: asset.data)
+            player?.prepareToPlay()
+            player?.play()
+        } catch {
+            // No interruption to the patch flow if audio cannot play.
+        }
     }
 }
 
