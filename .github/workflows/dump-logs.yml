@@ -25,19 +25,35 @@ jobs:
           fi
           wc -c /tmp/log.txt
           {
-            echo '=== ERRORS ==='
-            grep -a -o -E '.{0,180}(error:|fatal error|BUILD FAILED|The following build commands failed).{0,220}' /tmp/log.txt | head -n 30 || true
-            echo '=== TAIL ==='
-            tail -c 5000 /tmp/log.txt
+            echo '=== ASSET LINES ==='
+            grep -a -n -E "Distill|actool|Assets.xcassets|CapCut|ActivationSound|DeactivationSound|ibtoold|AssetCatalog" /tmp/log.txt | head -n 80 || true
+            echo '=== BUILD COMMANDS FAILED ==='
+            grep -a -n -A 25 "The following build commands failed" /tmp/log.txt | head -n 40 || true
           } > /tmp/errors.txt
           python3 - <<'PY'
           import base64, json, os, urllib.request
           data = open('/tmp/errors.txt', 'rb').read()
           body = json.dumps({
-              'message': 'Add build log summary',
+              'message': 'Update build log summary',
               'content': base64.b64encode(data).decode(),
               'branch': 'main',
+              'sha': 'placeholder',
           }).encode()
+          # get current sha first
+          getreq = urllib.request.Request(
+              f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/logs-summary.txt",
+              headers={'Authorization': f"Bearer {os.environ['GH_TOKEN']}", 'Accept': 'application/vnd.github+json'},
+          )
+          try:
+              sha = json.load(urllib.request.urlopen(getreq))['sha']
+              body = json.dumps({
+                  'message': 'Update build log summary',
+                  'content': base64.b64encode(data).decode(),
+                  'branch': 'main',
+                  'sha': sha,
+              }).encode()
+          except Exception:
+              pass
           req = urllib.request.Request(
               f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/contents/logs-summary.txt",
               data=body,
