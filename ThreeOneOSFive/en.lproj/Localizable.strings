@@ -77,8 +77,8 @@
 "onboarding.language_title" = "Choose your language";
 "onboarding.language_subtitle" = "You can change this later in Settings.";
 "onboarding.language_hint" = "Select a language to continue.";
-"onboarding.welcome_title" = "Welcome Jere Store";
-"onboarding.welcome_message" = "JERE STORE interface";
+"onboarding.welcome_title" = "WELCOME BLAZED X";
+"onboarding.welcome_message" = "Owner blazed_x";
 "onboarding.welcome_badge" = "PRODUCTO 100% SEGURO";
 "onboarding.versions_title" = "Supported iOS versions";
 "onboarding.versions_subtitle" = "Support Patch allows only the exact build IDs listed in Settings.";
@@ -281,7 +281,7 @@
 "status.unsupported_reason" = "Unsupported: %@";
 "method.simulator_preview" = "Simulator preview";
 
-"settings.title" = "JERE STORE";
+"settings.title" = "Settings";
 "settings.license_section" = "Key status";
 "settings.license_status" = "Key status";
 "settings.license_checking" = "Verifying…";
@@ -634,7 +634,7 @@
 "license.validating_key" = "Validating License";
 "license.checking_detail" = "Verifying your license…";
 "license.title" = "Activate your license";
-"license.subtitle" = "Enter your Jere Store license. It will be stored securely on this iPhone and checked automatically when you reopen the app.";
+"license.subtitle" = "Enter your EXTERNAL BLAZED X license. It will be stored securely on this iPhone and checked automatically when you reopen the app.";
 "license.placeholder" = "Enter your license";
 "license.continue" = "Activate License";
 "license.paste" = "Paste key";

@@ -71,8 +71,8 @@
 "onboarding.language_title" = "Chọn ngôn ngữ";
 "onboarding.language_subtitle" = "Bạn có thể đổi lại trong Cài đặt.";
 "onboarding.language_hint" = "Chọn một ngôn ngữ để tiếp tục.";
-"onboarding.welcome_title" = "Welcome Jere Store";
-"onboarding.welcome_message" = "Giao diện JERE STORE";
+"onboarding.welcome_title" = "WELCOME BLAZED X";
+"onboarding.welcome_message" = "Owner blazed_x";
 "onboarding.welcome_badge" = "PRODUCTO 100% SEGURO";
 "onboarding.versions_title" = "Phiên bản iOS được hỗ trợ";
 "onboarding.versions_subtitle" = "Support Patch chỉ cho phép các build chính xác được liệt kê trong Cài đặt.";
@@ -262,7 +262,7 @@
 "status.unsupported_reason" = "Không hỗ trợ: %@";
 "method.simulator_preview" = "bản xem trước Simulator";
 
-"settings.title" = "JERE STORE";
+"settings.title" = "Cài đặt";
 "settings.pairing_section" = "Pairing & tunnel";
 "settings.tunnel" = "Kết nối tunnel";
 "settings.tunnel_checking" = "Đang kiểm tra…";
@@ -600,3 +600,5 @@
 "wallpaper.error.restore" = "Support Patch không thể xóa an toàn toàn bộ descriptor của lần cài này.";
 "wallpaper.error.unknown" = "Đã xảy ra lỗi không mong muốn. Hãy kiểm tra Nhật ký phiên để biết chi tiết.";
 "dashboard.system_status" = "TRẠNG THÁI HỆ THỐNG";
+
+"license.subtitle" = "Nhập giấy phép EXTERNAL BLAZED X của bạn. Giấy phép sẽ được lưu an toàn trên iPhone này và tự động kiểm tra khi bạn mở lại ứng dụng.";

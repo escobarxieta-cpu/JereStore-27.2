@@ -67,7 +67,7 @@ struct LicenseGateView: View {
                 .shadow(color: AppTheme.glow.opacity(0.3), radius: 16)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(access.isChecking ? language.text("license.validating_key") : "JERE STORE")
+        .accessibilityLabel(access.isChecking ? language.text("license.validating_key") : "EXTERNAL BLAZED X")
     }
 
     private var checkingContent: some View {

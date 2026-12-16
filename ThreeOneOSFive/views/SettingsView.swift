@@ -75,8 +75,8 @@ struct SettingsView: View {
                             BlazedBrandArtwork(size: 60)
 
                             VStack(alignment: .leading, spacing: 3) {
-                                AnimatedBrandTitle(title: "JERE STORE", subtitle: "SECURE CONSOLE")
-                                Text("root@jere:~# " + language.text("common.version", appVersion))
+                                AnimatedBrandTitle(title: "EXTERNAL BLAZED X", subtitle: "SYS BLAZED")
+                                Text(language.text("common.version", "1.1.6"))
                                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(AppTheme.terminal.opacity(0.9))
                             }
@@ -305,7 +305,9 @@ struct SettingsView: View {
             .toolbarBackground(.hidden, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    AnimatedBrandTitle(title: "JERE STORE")
+                    Text(language.text("settings.title"))
+                        .font(.headline.weight(.bold))
+                        .foregroundStyle(.white)
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button(language.text("common.done")) { dismiss() }
@@ -386,12 +388,6 @@ struct SettingsView: View {
     private var tunnelStatusTint: Color {
         guard let isTunnelConnected else { return .secondary }
         return isTunnelConnected ? .green : .secondary
-    }
-
-    private var appVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "AppReleaseDisplayVersion") as? String
-            ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-            ?? "1.0"
     }
 
     private func importPairing(from url: URL) {

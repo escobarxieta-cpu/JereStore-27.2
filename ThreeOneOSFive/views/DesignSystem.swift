@@ -355,7 +355,7 @@ struct BlazePulseGlow: ViewModifier {
 }
 
 struct AnimatedBrandTitle: View {
-    var title = "JERE STORE"
+    var title = "EXTERNAL BLAZED X"
     var subtitle: String? = nil
     var alignment: HorizontalAlignment = .leading
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -401,17 +401,17 @@ struct BlazedBrandArtwork: View {
     var size: CGFloat = 68
 
     var body: some View {
-        Image("BlazedXLogo")
+        Image("BlazedXPortrait")
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
+            .clipShape(Circle())
             .overlay(
-                RoundedRectangle(cornerRadius: size * 0.2, style: .continuous)
+                Circle()
                     .stroke(AppTheme.glow.opacity(0.72), lineWidth: 1)
             )
             .shadow(color: AppTheme.glow.opacity(0.35), radius: 10)
-            .accessibilityLabel("JERE STORE")
+            .accessibilityLabel("EXTERNAL BLAZED X")
     }
 }
 

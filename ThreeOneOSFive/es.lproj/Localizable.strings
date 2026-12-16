@@ -112,8 +112,8 @@
 "onboarding.language_title" = "Elige tu idioma";
 "onboarding.language_subtitle" = "Puedes cambiarlo más tarde en Configuración.";
 "onboarding.language_hint" = "Selecciona un idioma para continuar.";
-"onboarding.welcome_title" = "Welcome Jere Store";
-"onboarding.welcome_message" = "Interfaz JERE STORE";
+"onboarding.welcome_title" = "WELCOME BLAZED X";
+"onboarding.welcome_message" = "Owner blazed_x";
 "onboarding.welcome_badge" = "PRODUCTO 100% SEGURO";
 "onboarding.versions_title" = "Versiones de iOS compatibles";
 "onboarding.versions_subtitle" = "Support Patch solo permite los identificadores de compilación exactos que aparecen en Configuración.";
@@ -195,7 +195,7 @@
 "cleaner.confirm_message" = "Support Patch eliminará permanentemente Library/Caches y tmp de %lld apps seleccionadas (%@). Cierra estas apps antes. La próxima apertura puede ir más lento al reconstruir cachés. Esta acción no se puede deshacer.";
 "cleaner.confirm_action" = "Limpiar ahora";
 
-"settings.title" = "JERE STORE";
+"settings.title" = "Configuración";
 "settings.license_section" = "Estado de licencia";
 "settings.license_status" = "Estado de licencia";
 "settings.license_checking" = "Verificando…";
@@ -215,7 +215,7 @@
 "license.validating_key" = "Validando Licencia";
 "license.checking_detail" = "Verificando tu Licencia…";
 "license.title" = "Activar Tu licencia";
-"license.subtitle" = "Introduce tu licencia de Jere Store. Se almacenará de forma segura en este iPhone y se comprobará automáticamente al volver a abrir la aplicación.";
+"license.subtitle" = "Introduce tu licencia de EXTERNAL BLAZED X. Se almacenará de forma segura en este iPhone y se comprobará automáticamente al volver a abrir la aplicación.";
 "license.placeholder" = "Introdusca su Licencia";
 "license.continue" = "Activar Licencia";
 "license.paste" = "Pegar licencia";

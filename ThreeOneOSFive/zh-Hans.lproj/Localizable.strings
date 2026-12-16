@@ -76,8 +76,8 @@
 "onboarding.language_title" = "选择语言";
 "onboarding.language_subtitle" = "之后可在设置中更改。";
 "onboarding.language_hint" = "选择一种语言以继续。";
-"onboarding.welcome_title" = "Welcome Jere Store";
-"onboarding.welcome_message" = "JERE STORE 界面";
+"onboarding.welcome_title" = "WELCOME BLAZED X";
+"onboarding.welcome_message" = "Owner blazed_x";
 "onboarding.welcome_badge" = "PRODUCTO 100% SEGURO";
 "onboarding.versions_title" = "支持的 iOS 版本";
 "onboarding.versions_subtitle" = "Support Patch 仅允许设置中列出的精确 build 标识。";
@@ -267,7 +267,7 @@
 "status.unsupported_reason" = "不支持：%@";
 "method.simulator_preview" = "模拟器预览";
 
-"settings.title" = "JERE STORE";
+"settings.title" = "设置";
 "settings.pairing_section" = "配对与隧道";
 "settings.tunnel" = "隧道连接";
 "settings.tunnel_checking" = "正在检查…";
@@ -600,3 +600,5 @@
 "wallpaper.error.restore" = "Support Patch 无法安全移除此安装中的全部描述符。";
 "wallpaper.error.unknown" = "发生意外错误。请查看会话日志了解详情。";
 "dashboard.system_status" = "系统状态";
+
+"license.subtitle" = "请输入 EXTERNAL BLAZED X 许可证。许可证将安全存储在此 iPhone 上，并在您下次打开应用时自动验证。";

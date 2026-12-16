@@ -63,7 +63,7 @@ struct ContentView: View {
             }
             .scrollContentBackground(.hidden)
             .background(Color.black.opacity(0.18))
-            .navigationTitle("JERE STORE")
+            .navigationTitle("EXTERNAL BLAZED X")
             .navigationSplitViewColumnWidth(min: 210, ideal: 240, max: 300)
         } detail: {
             sectionContent(selectedVisibleSection)
@@ -179,8 +179,8 @@ private struct DashboardView: View {
         HStack(spacing: 14) {
             BlazedBrandArtwork(size: 64)
             VStack(alignment: .leading, spacing: 4) {
-                AnimatedBrandTitle(title: "JERE STORE", subtitle: "SECURE CONSOLE")
-                Text("root@jere:~# " + language.text("dashboard.executing"))
+                AnimatedBrandTitle(title: "EXTERNAL BLAZED X", subtitle: "SYS BLAZED")
+                Text(language.text("common.version", "1.1.6"))
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundStyle(AppTheme.terminal.opacity(0.9))
                     .lineLimit(1)
@@ -194,43 +194,7 @@ private struct DashboardView: View {
     }
 
     private var deviceSection: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HackerSectionHeader(
-                title: language.text("dashboard.system_status"),
-                systemImage: "terminal.fill"
-            )
-            HackerStatusRow(
-                label: language.text("dashboard.hardware_model"),
-                value: AppInfo.displayMachineName
-            )
-            HackerStatusRow(
-                label: language.text("settings.ios_version"),
-                value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))"
-            )
-            HackerStatusRow(
-                label: language.text("settings.exploit_compatibility"),
-                value: language.text(appState.isSupported ? "settings.supported" : "settings.exploit_unverified"),
-                valueTint: appState.isSupported ? AppTheme.terminal : AppTheme.warning
-            )
-
-            if appState.kernelExploitApplicable && AppInfo.versionTuple.major < 26 {
-                HStack(spacing: 6) {
-                    HackerStatusRow(
-                        label: language.text("dashboard.kernel_status"),
-                        value: appState.kernelExploitRunning
-                            ? language.text("dashboard.kernel_running")
-                            : language.text(appState.exploitStatus.isSuccess ? "dashboard.kernel_active" : "dashboard.kernel_inactive"),
-                        valueTint: appState.exploitStatus.isSuccess ? AppTheme.terminal : .white.opacity(0.6)
-                    )
-                    if appState.kernelExploitRunning {
-                        ProgressView().controlSize(.mini)
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 14)
-        .hackerPanel(cornerRadius: 16)
+        HackerSystemStatusPanel()
     }
 
     private var bottomDock: some View {
@@ -576,6 +540,10 @@ private struct FreeFirePatchView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .hackerPanel(cornerRadius: 20)
 
+                if game != .capCut {
+                    HackerSystemStatusPanel()
+                }
+
                 if isLoading {
                     ProgressView(language.text("freefire.loading"))
                         .padding(.vertical, 40)
@@ -694,34 +662,40 @@ private struct FreeFirePatchView: View {
                             openURL(url)
                         }
                     } label: {
-                        Label(
-                            isGameAvailable ? language.text(game.openGameKey) : language.text("dashboard.unavailable"),
-                            systemImage: isGameAvailable ? "gamecontroller.fill" : "gamecontroller"
-                        )
-                        .font(.headline)
+                        HStack(spacing: 12) {
+                            Image(systemName: isGameAvailable ? "gamecontroller.fill" : "gamecontroller")
+                                .font(.system(size: 18, weight: .bold))
+                            Text(isGameAvailable ? language.text(game.openGameKey) : language.text("dashboard.unavailable"))
+                                .font(.system(size: 15, weight: .black, design: .rounded))
+                                .tracking(0.5)
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 13, weight: .black))
+                        }
                         .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 16)
+                        .background(
+                            LinearGradient(
+                                colors: isGameAvailable
+                                    ? [AppTheme.glow.opacity(0.92), AppTheme.accent.opacity(0.76)]
+                                    : [Color.gray.opacity(0.45), Color.gray.opacity(0.25)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ),
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(Color.white.opacity(isGameAvailable ? 0.48 : 0.16), lineWidth: 1)
+                        )
+                        .shadow(color: isGameAvailable ? AppTheme.glow.opacity(0.28) : .clear, radius: 12, y: 4)
                     }
-                    .buttonStyle(BlazeButtonStyle())
+                    .buttonStyle(BlazePulseButtonStyle())
                     .disabled(!isGameAvailable)
                 }
             }
             .padding(16)
-        }
-        .background(alignment: .center) {
-            if game != .capCut {
-                GeometryReader { proxy in
-                    Image("AimSelectionWallpaper")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .clipped()
-                }
-                .opacity(0.24)
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-            }
         }
         .overlay(alignment: .top) {
             if let notice = store.activationNotice {
@@ -836,6 +810,51 @@ private struct FreeFirePatchView: View {
 
     // Static flag để chỉ load một lần
     private static var loadedGames: Set<FreeFireGame> = []
+}
+
+// Reusable system status card shared by the dashboard and Aim Selection.
+private struct HackerSystemStatusPanel: View {
+    @Environment(\.appLanguage) private var language
+    @EnvironmentObject private var appState: AppState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HackerSectionHeader(
+                title: language.text("dashboard.system_status"),
+                systemImage: "terminal.fill"
+            )
+            HackerStatusRow(
+                label: language.text("dashboard.hardware_model"),
+                value: AppInfo.displayMachineName
+            )
+            HackerStatusRow(
+                label: language.text("settings.ios_version"),
+                value: "\(AppInfo.osVersion) (\(AppInfo.osBuild))"
+            )
+            HackerStatusRow(
+                label: language.text("settings.exploit_compatibility"),
+                value: language.text(appState.isSupported ? "settings.supported" : "settings.exploit_unverified"),
+                valueTint: appState.isSupported ? AppTheme.terminal : AppTheme.warning
+            )
+            if appState.kernelExploitApplicable && AppInfo.versionTuple.major < 26 {
+                HStack(spacing: 6) {
+                    HackerStatusRow(
+                        label: language.text("dashboard.kernel_status"),
+                        value: appState.kernelExploitRunning
+                            ? language.text("dashboard.kernel_running")
+                            : language.text(appState.exploitStatus.isSuccess ? "dashboard.kernel_active" : "dashboard.kernel_inactive"),
+                        valueTint: appState.exploitStatus.isSuccess ? AppTheme.terminal : .white.opacity(0.6)
+                    )
+                    if appState.kernelExploitRunning {
+                        ProgressView().controlSize(.mini)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 15)
+        .padding(.vertical, 14)
+        .hackerPanel(cornerRadius: 16)
+    }
 }
 
 // MARK: - FreeFireArtwork
