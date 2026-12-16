@@ -75,7 +75,7 @@ struct SettingsView: View {
                             BlazedBrandArtwork(size: 60)
 
                             VStack(alignment: .leading, spacing: 3) {
-                                AnimatedBrandTitle(title: "EXTERNAL BLAZED X", subtitle: "SYS BLAZED")
+                                AnimatedBrandTitle(title: "EXTERNAL BLAZED X")
                                 Text(language.text("common.version", "1.1.6"))
                                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(AppTheme.terminal.opacity(0.9))

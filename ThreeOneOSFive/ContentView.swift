@@ -179,7 +179,7 @@ private struct DashboardView: View {
         HStack(spacing: 14) {
             BlazedBrandArtwork(size: 64)
             VStack(alignment: .leading, spacing: 4) {
-                AnimatedBrandTitle(title: "EXTERNAL BLAZED X", subtitle: "SYS BLAZED")
+                AnimatedBrandTitle(title: "EXTERNAL BLAZED X")
                 Text(language.text("common.version", "1.1.6"))
                     .font(.system(size: 10, weight: .semibold, design: .monospaced))
                     .foregroundStyle(AppTheme.terminal.opacity(0.9))
@@ -416,6 +416,7 @@ private struct FreeFirePatchView: View {
     @State private var isLoading = true
     @State private var loadError: String?
     @State private var isGameAvailable: Bool
+    @State private var pendingOptionName: String?
 
     init(game: FreeFireGame) {
         self.game = game
@@ -540,10 +541,6 @@ private struct FreeFirePatchView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .hackerPanel(cornerRadius: 20)
 
-                if game != .capCut {
-                    HackerSystemStatusPanel()
-                }
-
                 if isLoading {
                     ProgressView(language.text("freefire.loading"))
                         .padding(.vertical, 40)
@@ -564,10 +561,13 @@ private struct FreeFirePatchView: View {
                         HStack(spacing: 8) {
                             Image(systemName: "scope")
                                 .foregroundStyle(AppTheme.glow)
-                            Text(language.text("freefire.aim_selection"))
-                                .font(.headline.weight(.bold))
+                            Text(language.text("freefire.aim_selection").uppercased())
+                                .font(.system(size: 12, weight: .black, design: .monospaced))
+                                .tracking(1.8)
                                 .foregroundStyle(.white)
-                            Spacer()
+                            Rectangle()
+                                .fill(AppTheme.glow.opacity(0.35))
+                                .frame(height: 1)
                         }
                         .padding(.top, 2)
                     }
@@ -602,28 +602,52 @@ private struct FreeFirePatchView: View {
                             .disabled(store.isBusy)
                         }
                     } else {
-                        ForEach(game.bundledPatches, id: \.resourceName) { patch in
+                        ForEach(Array(game.bundledPatches.enumerated()), id: \.element.resourceName) { index, patch in
                             let item = store.items.first(where: { $0.project?.name == patch.projectName })
                             let isEnabled = item.map { DevicePatchService.latestReceipt(projectID: $0.id) != nil } ?? false
                             let color = aimColor(for: patch)
+                            let displayName = aimDisplayName(forProjectName: patch.projectName).uppercased()
+                            let indexCode = String(format: "%02d", index + 1)
                             HStack(spacing: 12) {
-                                Image(systemName: "scope")
-                                    .font(.system(size: 20, weight: .bold))
-                                    .foregroundStyle(LinearGradient(colors: [color, AppTheme.glow], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                    .frame(width: 42, height: 42)
-                                    .background(color.opacity(0.17), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(aimDisplayName(forProjectName: patch.projectName))
-                                        .font(.subheadline.weight(.heavy))
-                                        .foregroundStyle(LinearGradient(colors: [color, .white], startPoint: .leading, endPoint: .trailing))
-                                        .lineLimit(1)
-                                        .minimumScaleFactor(0.82)
-                                    Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.bypass" : "freefire.inject")))
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(color.opacity(0.95))
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                        .fill(color.opacity(isEnabled ? 0.24 : 0.10))
+                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                        .stroke(color.opacity(isEnabled ? 0.95 : 0.55), lineWidth: 1)
+                                    VStack(spacing: 2) {
+                                        Image(systemName: isEnabled ? "scope" : "plus.viewfinder")
+                                            .font(.system(size: 17, weight: .black))
+                                            .foregroundStyle(color)
+                                        Text(indexCode)
+                                            .font(.system(size: 8, weight: .black, design: .monospaced))
+                                            .foregroundStyle(color.opacity(0.85))
+                                    }
+                                }
+                                .frame(width: 46, height: 46)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("[ AIM // \(indexCode) ]")
+                                        .font(.system(size: 8, weight: .black, design: .monospaced))
+                                        .tracking(1.5)
+                                        .foregroundStyle(color.opacity(0.8))
+                                    Text(displayName)
+                                        .font(.system(size: 14, weight: .heavy, design: .monospaced))
+                                        .tracking(0.6)
+                                        .foregroundStyle(isEnabled ? color : .white)
+                                        .lineLimit(2)
+                                        .minimumScaleFactor(0.7)
+                                    HStack(spacing: 5) {
+                                        Circle()
+                                            .fill(item == nil ? AppTheme.warning : (isEnabled ? AppTheme.terminal : Color.white.opacity(0.35)))
+                                            .frame(width: 5, height: 5)
+                                        Text(language.text(item == nil ? "dashboard.unavailable" : (isEnabled ? "freefire.bypass" : "freefire.inject")).uppercased())
+                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                            .tracking(1.0)
+                                            .foregroundStyle(color.opacity(0.95))
+                                    }
                                 }
                                 Spacer(minLength: 4)
                                 Button {
+                                    pendingOptionName = displayName
                                     withAnimation(.spring(response: 0.32, dampingFraction: 0.64)) {
                                         store.toggleBundledPatch(
                                             patch,
@@ -631,27 +655,38 @@ private struct FreeFirePatchView: View {
                                         )
                                     }
                                 } label: {
-                                    Label(
-                                        language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim"),
-                                        systemImage: isEnabled ? "arrow.uturn.backward" : "play.fill"
-                                    )
-                                    .font(.caption.weight(.heavy))
+                                    VStack(spacing: 4) {
+                                        Image(systemName: isEnabled ? "arrow.uturn.backward" : "play.fill")
+                                            .font(.system(size: 13, weight: .black))
+                                        Text(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim").uppercased())
+                                            .font(.system(size: 9, weight: .black, design: .monospaced))
+                                            .tracking(0.8)
+                                            .lineLimit(1)
+                                            .minimumScaleFactor(0.65)
+                                    }
                                     .foregroundStyle(.white)
-                                    .padding(.horizontal, 12)
+                                    .frame(width: 78)
                                     .padding(.vertical, 10)
-                                    .background(AppTheme.glow.opacity(isEnabled ? 0.42 : 0.22), in: Capsule())
-                                    .overlay(Capsule().stroke(AppTheme.glow.opacity(isEnabled ? 0.95 : 0.66), lineWidth: 1))
+                                    .background(
+                                        LinearGradient(
+                                            colors: [color.opacity(isEnabled ? 0.55 : 0.28), AppTheme.glow.opacity(0.18)],
+                                            startPoint: .top,
+                                            endPoint: .bottom
+                                        ),
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    )
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .stroke(color.opacity(isEnabled ? 0.95 : 0.62), lineWidth: 1)
+                                    )
                                 }
                                 .buttonStyle(BlazePulseButtonStyle())
-                                .modifier(BlazePulseGlow())
                                 .disabled(store.isBusy)
-                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(aimDisplayName(forProjectName: patch.projectName))")
+                                .accessibilityLabel("\(language.text(isEnabled ? "freefire.bypass" : "freefire.activate_aim")) \(displayName)")
                             }
-                            .padding(14)
+                            .padding(12)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(AppTheme.glow.opacity(isEnabled ? 0.19 : 0.085), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(color.opacity(isEnabled ? 0.92 : 0.56), lineWidth: 1))
-                            .modifier(BlazePulseGlow())
+                            .hackerPanel(cornerRadius: 16, tint: color, active: isEnabled)
                             .animation(.easeInOut(duration: 0.25), value: isEnabled)
                         }
                     }
@@ -697,20 +732,39 @@ private struct FreeFirePatchView: View {
             }
             .padding(16)
         }
-        .overlay(alignment: .top) {
-            if let notice = store.activationNotice {
-                HackerActivationBanner(
-                    title: language.text(notice.titleKey),
-                    optionName: notice.optionName,
-                    detail: language.text(notice.detailKey),
-                    tint: notice.isRestore ? AppTheme.glow : AppTheme.terminal
-                )
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .transition(.move(edge: .top).combined(with: .opacity))
+        .overlay {
+            ZStack {
+                if store.isBusy || store.activationNotice != nil {
+                    Color.black.opacity(0.58)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                    if let notice = store.activationNotice {
+                        HackerActivationBanner(
+                            title: language.text(notice.titleKey),
+                            optionName: notice.optionName,
+                            detail: language.text(notice.detailKey),
+                            tint: notice.isRestore ? AppTheme.glow : AppTheme.terminal,
+                            isRestore: notice.isRestore
+                        )
+                        .padding(.horizontal, 28)
+                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                    } else if store.isBusy {
+                        HackerActivationBanner(
+                            title: language.text("patch.operation_in_progress"),
+                            optionName: pendingOptionName ?? "",
+                            detail: "",
+                            tint: AppTheme.glow,
+                            isLoading: true
+                        )
+                        .padding(.horizontal, 28)
+                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                    }
+                }
             }
+            .animation(.spring(response: 0.38, dampingFraction: 0.82), value: store.activationNotice?.id)
+            .animation(.easeInOut(duration: 0.2), value: store.isBusy)
+            .allowsHitTesting(false)
         }
-        .animation(.spring(response: 0.4, dampingFraction: 0.82), value: store.activationNotice?.id)
         .navigationTitle(language.text(game.titleKey))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.hidden, for: .navigationBar)

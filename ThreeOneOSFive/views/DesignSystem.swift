@@ -111,7 +111,7 @@ struct BlazedInterfaceBackground: View {
     private func cornerHud(in size: CGSize) -> some View {
         VStack {
             HStack {
-                Text("SYS.JERE")
+                Text("SYS.BLAZED")
                 Spacer()
                 Text("SECURE")
             }
@@ -254,50 +254,69 @@ struct HackerActivationBanner: View {
     let optionName: String
     let detail: String
     var tint: Color = AppTheme.terminal
-    @State private var cursorVisible = false
+    var isRestore: Bool = false
+    var isLoading: Bool = false
+    @State private var spin = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark.shield.fill")
-                    .font(.system(size: 13, weight: .bold))
-                Text(title)
-                    .font(.system(size: 11, weight: .black, design: .monospaced))
-                    .tracking(1.8)
-                Spacer(minLength: 6)
-                Text("< OK >")
-                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                    .foregroundStyle(tint.opacity(0.7))
-            }
-            .foregroundStyle(tint)
-
-            HStack(spacing: 6) {
-                Text("$")
-                    .foregroundStyle(tint.opacity(0.7))
-                Text(optionName)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                Text(cursorVisible ? "_" : " ")
+        VStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .stroke(tint.opacity(0.22), lineWidth: 2.5)
+                Circle()
+                    .trim(from: 0, to: 0.32)
+                    .stroke(tint, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(spin ? 360 : 0))
+                    .animation(
+                        reduceMotion ? nil : .linear(duration: 1.05).repeatForever(autoreverses: false),
+                        value: spin
+                    )
+                Image(systemName: isLoading ? "scope" : (isRestore ? "arrow.uturn.backward" : "checkmark.shield.fill"))
+                    .font(.system(size: 19, weight: .black))
                     .foregroundStyle(tint)
             }
-            .font(.system(size: 17, weight: .heavy, design: .monospaced))
+            .frame(width: 48, height: 48)
+            .shadow(color: tint.opacity(0.65), radius: 10)
 
-            Text(detail)
-                .font(.system(size: 10, weight: .semibold, design: .monospaced))
-                .tracking(1.1)
-                .foregroundStyle(.white.opacity(0.55))
+            Text(title.uppercased())
+                .font(.system(size: 12, weight: .black, design: .monospaced))
+                .tracking(1.8)
+                .foregroundStyle(tint)
+                .multilineTextAlignment(.center)
+
+            Rectangle()
+                .fill(tint.opacity(0.35))
+                .frame(height: 1)
+
+            if !optionName.isEmpty {
+                HStack(spacing: 6) {
+                    Text(">")
+                        .foregroundStyle(tint.opacity(0.75))
+                    Text(optionName.uppercased())
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.62)
+                }
+                .font(.system(size: 16, weight: .heavy, design: .monospaced))
+            }
+
+            if !detail.isEmpty {
+                Text(detail.uppercased())
+                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                    .tracking(1.1)
+                    .foregroundStyle(tint.opacity(0.85))
+                    .multilineTextAlignment(.center)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 13)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .hackerPanel(cornerRadius: 14, tint: tint)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 20)
+        .frame(maxWidth: 310)
+        .hackerPanel(cornerRadius: 18, tint: tint)
         .onAppear {
             guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 0.55).repeatForever(autoreverses: true)) {
-                cursorVisible = true
-            }
+            spin = true
         }
         .accessibilityElement(children: .combine)
     }
