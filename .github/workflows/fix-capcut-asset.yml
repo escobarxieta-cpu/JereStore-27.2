@@ -1,0 +1,47 @@
+name: Fix CapCut Pro asset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Fix asset and clean up
+        run: |
+          set -euo pipefail
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"
+          ASSETS="ThreeOneOSFive/Assets.xcassets"
+          mkdir -p "$ASSETS/CapCutPro.imageset"
+          rm -f "$ASSETS/CapCutPro.imageset/CapCutPro.jpg"
+          curl -fsSL -A "$UA" "https://tmpfiles.org/dl/1797445228.10ba107fde08ae5f/wYAh2hCmDzFE/capcutpro.png" -o "$ASSETS/CapCutPro.imageset/CapCutPro.png"
+          file "$ASSETS/CapCutPro.imageset/CapCutPro.png"
+          cat > "$ASSETS/CapCutPro.imageset/Contents.json" <<'JSON'
+          {
+            "images": [
+              {
+                "filename": "CapCutPro.png",
+                "idiom": "universal"
+              }
+            ],
+            "info": {
+              "author": "xcode",
+              "version": 1
+            }
+          }
+          JSON
+          rm -f logs-summary.txt
+          git rm -q .github/workflows/dump-logs.yml .github/workflows/fix-capcut-asset.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Use PNG for CapCut Pro logo and clean up temp files"
+          git push
